@@ -1,0 +1,188 @@
+# ==============================================================================
+# V Money Gold (https://vmoneygold.com)
+# Apache 2.4+ / LiteSpeed Production Configuration
+# ==============================================================================
+
+# ------------------------------------------------------------------------------
+# 1. Server Security & Hardening
+# ------------------------------------------------------------------------------
+# Disable directory listing / browsing
+Options -Indexes -MultiViews
+
+# Default character encoding
+AddDefaultCharset UTF-8
+
+# Custom error pages
+ErrorDocument 404 /404.html
+
+# Block access to hidden files and directories (.git, .env, etc.)
+<FilesMatch "^\.">
+  <IfModule mod_authz_core.c>
+    Require all denied
+  </IfModule>
+  <IfModule !mod_authz_core.c>
+    Order allow,deny
+    Deny from all
+  </IfModule>
+</FilesMatch>
+
+# Block access to sensitive file extensions
+<FilesMatch "\.(bak|config|sql|fla|psd|ini|log|sh|inc|swp|dist)$">
+  <IfModule mod_authz_core.c>
+    Require all denied
+  </IfModule>
+  <IfModule !mod_authz_core.c>
+    Order allow,deny
+    Deny from all
+  </IfModule>
+</FilesMatch>
+
+# ------------------------------------------------------------------------------
+# 2. Rewrite Engine: HTTPS, Canonical Domain & Clean URLs
+# ------------------------------------------------------------------------------
+<IfModule mod_rewrite.c>
+  RewriteEngine On
+  RewriteBase /
+
+  # Force HTTPS and non-www ONLY on the production vmoneygold.com domain
+  # (Allows Hostinger temporary / staging domains to stay on staging without redirecting to live)
+  RewriteCond %{HTTP_HOST} ^www\.vmoneygold\.com$ [NC]
+  RewriteRule ^(.*)$ https://vmoneygold.com/$1 [L,R=301]
+
+  RewriteCond %{HTTP_HOST} ^vmoneygold\.com$ [NC]
+  RewriteCond %{HTTPS} off
+  RewriteRule ^(.*)$ https://vmoneygold.com/$1 [L,R=301]
+
+  # Redirect /index.html directly to root on the production domain
+  RewriteCond %{HTTP_HOST} ^(www\.)?vmoneygold\.com$ [NC]
+  RewriteCond %{THE_REQUEST} ^[A-Z]{3,9}\ /index\.html\ HTTP/
+  RewriteRule ^index\.html$ https://vmoneygold.com/ [R=301,L]
+
+  # Redirect /guides/index.html directly to /guides/ on the production domain
+  RewriteCond %{HTTP_HOST} ^(www\.)?vmoneygold\.com$ [NC]
+  RewriteCond %{THE_REQUEST} ^[A-Z]{3,9}\ /guides/index\.html\ HTTP/
+  RewriteRule ^guides/index\.html$ https://vmoneygold.com/guides/ [R=301,L]
+
+  # Redirect /page.html to clean URL /page/ ONLY on the production domain
+  RewriteCond %{HTTP_HOST} ^(www\.)?vmoneygold\.com$ [NC]
+  RewriteCond %{THE_REQUEST} ^[A-Z]{3,9}\ /([^\s]+)\.html\ HTTP/
+  RewriteRule ^(.*)\.html$ https://vmoneygold.com/$1/ [R=301,L]
+
+  # Clean URLs: internally serve page.html when /page or /page/ is requested
+  RewriteCond %{REQUEST_FILENAME} !-d
+  RewriteCond %{REQUEST_FILENAME} !-f
+  RewriteCond %{DOCUMENT_ROOT}/$1.html -f
+  RewriteRule ^(.+?)/?$ $1.html [L]
+
+  # 301 Redirects from old WordPress site structures
+  RewriteRule ^our-service/?$ /cash-for-gold-madurai/ [R=301,L]
+  RewriteRule ^what-we-buy/?$ /sell-old-gold-madurai/ [R=301,L]
+  RewriteRule ^contact-us/?$ /contact/ [R=301,L]
+  RewriteRule ^gold-buyers-in-madurai-v-money-gold-company-your-trusted-partner-for-cash-for-gold/?$ / [R=301,L]
+  RewriteRule ^feed/?$ / [R=301,L]
+  RewriteRule ^(wp-admin|wp-login\.php).*$ / [R=301,L]
+</IfModule>
+
+# ------------------------------------------------------------------------------
+# 3. MIME Types & Modern Web Formats
+# ------------------------------------------------------------------------------
+<IfModule mod_mime.c>
+  # Web Fonts
+  AddType font/woff2 .woff2
+  AddType font/woff  .woff
+  AddType font/ttf   .ttf
+  AddType font/otf   .otf
+
+  # Next-Gen Images
+  AddType image/webp .webp
+  AddType image/avif .avif
+  AddType image/svg+xml .svg .svgz
+
+  # Feeds & Manifests
+  AddType application/manifest+json .webmanifest
+  AddType application/xml .xml
+  AddType text/xml .xml
+</IfModule>
+
+# ------------------------------------------------------------------------------
+# 4. Gzip & Brotli Compression
+# ------------------------------------------------------------------------------
+<IfModule mod_brotli.c>
+  AddOutputFilterByType BROTLI_COMPRESS text/html text/plain text/css text/xml application/javascript application/json application/xml image/svg+xml
+</IfModule>
+
+<IfModule mod_deflate.c>
+  AddOutputFilterByType DEFLATE text/html text/plain text/css text/xml text/javascript application/javascript application/x-javascript application/json application/xml image/svg+xml font/ttf font/otf
+</IfModule>
+
+# ------------------------------------------------------------------------------
+# 5. Browser Caching (mod_expires & Cache-Control)
+# ------------------------------------------------------------------------------
+<IfModule mod_expires.c>
+  ExpiresActive On
+  ExpiresDefault "access plus 1 month"
+
+  # HTML: always fresh (live bullion rates update daily)
+  ExpiresByType text/html "access plus 0 seconds"
+
+  # Data & Feeds
+  ExpiresByType application/json "access plus 0 seconds"
+  ExpiresByType application/xml "access plus 1 hour"
+  ExpiresByType text/xml "access plus 1 hour"
+
+  # CSS & JavaScript
+  ExpiresByType text/css "access plus 1 year"
+  ExpiresByType application/javascript "access plus 1 year"
+  ExpiresByType text/javascript "access plus 1 year"
+
+  # Images
+  ExpiresByType image/webp "access plus 1 year"
+  ExpiresByType image/avif "access plus 1 year"
+  ExpiresByType image/png "access plus 1 year"
+  ExpiresByType image/jpeg "access plus 1 year"
+  ExpiresByType image/jpg "access plus 1 year"
+  ExpiresByType image/gif "access plus 1 year"
+  ExpiresByType image/svg+xml "access plus 1 year"
+  ExpiresByType image/x-icon "access plus 1 year"
+
+  # Web Fonts
+  ExpiresByType font/woff2 "access plus 1 year"
+  ExpiresByType font/woff "access plus 1 year"
+  ExpiresByType font/ttf "access plus 1 year"
+  ExpiresByType font/otf "access plus 1 year"
+</IfModule>
+
+# ------------------------------------------------------------------------------
+# 6. HTTP Security Headers
+# ------------------------------------------------------------------------------
+<IfModule mod_headers.c>
+  # Prevent MIME type sniffing
+  Header set X-Content-Type-Options "nosniff"
+
+  # Protect against clickjacking
+  Header set X-Frame-Options "SAMEORIGIN"
+
+  # Referrer policy
+  Header set Referrer-Policy "strict-origin-when-cross-origin"
+
+  # Restrict unnecessary browser features
+  Header set Permissions-Policy "geolocation=(self), camera=(), microphone=(), payment=()"
+
+  # Strict-Transport-Security (HSTS)
+  Header always set Strict-Transport-Security "max-age=31536000; includeSubDomains; preload" env=HTTPS
+
+  # Cache-Control fine-tuning for HTML vs static assets
+  <FilesMatch "\.(html|htm)$">
+    Header set Cache-Control "no-cache, no-store, must-revalidate"
+    Header set Pragma "no-cache"
+    Header set Expires "0"
+  </FilesMatch>
+
+  <FilesMatch "\.(webp|avif|png|jpg|jpeg|gif|svg|ico|woff2|woff|ttf)$">
+    Header set Cache-Control "public, max-age=31536000, immutable"
+  </FilesMatch>
+
+  <FilesMatch "\.(css|js)$">
+    Header set Cache-Control "public, max-age=2592000"
+  </FilesMatch>
+</IfModule>

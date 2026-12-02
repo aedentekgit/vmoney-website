@@ -1,0 +1,30 @@
+User-agent: *
+Allow: /
+Disallow: /mail.php
+Disallow: /rates.json
+
+# Explicitly allow AI Search and Answer Engines for AEO/GEO indexing
+User-agent: GPTBot
+Allow: /
+
+User-agent: ChatGPT-User
+Allow: /
+
+User-agent: PerplexityBot
+Allow: /
+
+User-agent: ClaudeBot
+Allow: /
+
+User-agent: Google-Extended
+Allow: /
+
+User-agent: Applebot-Extended
+Allow: /
+
+User-agent: Bingbot
+Allow: /
+
+# Sitemaps and LLM documentation
+Sitemap: https://vmoneygold.com/sitemap.xml
+# LLM Knowledge Graph: https://vmoneygold.com/llms.txt

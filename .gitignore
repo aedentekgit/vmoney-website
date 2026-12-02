@@ -1,0 +1,13 @@
+# Environment & secrets
+.env
+*.log
+
+# Operating System files
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Temporary files
+*.tmp
+*.bak
+
